@@ -13,7 +13,7 @@ const TONE = {
  * An abandoned repo is the main way to get burned browsing a vibe-coded
  * directory: half of these projects are dead a month after launch.
  */
-export function LivenessBadge({ pushedAt }: { pushedAt: Date | null }) {
+export function LivenessBadge({ pushedAt }: { pushedAt: Date | string | null }) {
   const days = pushedAt
     ? Math.round((Date.now() - new Date(pushedAt).getTime()) / 86_400_000)
     : null;

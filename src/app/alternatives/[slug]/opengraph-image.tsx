@@ -1,5 +1,5 @@
 import { ogCard, OG_SIZE } from "@/lib/og/card";
-import { getTargetBySlug, getTargetSwitchCount } from "@/lib/queries";
+import { getPublicAlternative, getPublicAlternativeSummary } from "@/lib/public-page-cache";
 import { goSublessOn } from "@/lib/brand";
 import { formatYearly } from "@/lib/utils";
 
@@ -7,13 +7,20 @@ export const size = OG_SIZE;
 export const contentType = "image/png";
 export const alt = "Free alternatives";
 
-export default async function Image({ params }: { params: { slug: string } }) {
-  const target = await getTargetBySlug(params.slug);
-  if (!target) return ogCard({ eyebrow: "Subless", title: "Free alternatives" });
+export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const summary = await getPublicAlternativeSummary(slug);
+  if (!summary) {
+    const image = ogCard({ eyebrow: "Subless", title: "Free alternatives" });
+    image.headers.set("Cache-Control", "no-store");
+    return image;
+  }
 
-  const switched = await getTargetSwitchCount(target.id).catch(() => 0);
+  const { target } = summary;
+  const alternative = await getPublicAlternative(slug, target.id);
+  const switched = alternative?.switchCount ?? 0;
 
-  return ogCard({
+  const image = ogCard({
     eyebrow: "Go Subless",
     title: goSublessOn(target.name),
     subtitle: switched
@@ -21,4 +28,9 @@ export default async function Image({ params }: { params: { slug: string } }) {
       : "Free, community-built alternatives",
     figure: target.monthlyPriceUsd ? formatYearly(target.monthlyPriceUsd) : undefined,
   });
+  image.headers.set(
+    "Cache-Control",
+    alternative ? "public, max-age=3600, stale-while-revalidate=3600" : "no-store",
+  );
+  return image;
 }

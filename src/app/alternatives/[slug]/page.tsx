@@ -4,22 +4,14 @@ import type { Metadata } from "next";
 import { Check, ExternalLink } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { goSublessOn } from "@/lib/brand";
-import {
-  getCatalog,
-  getTargetBySlug,
-  getTargetSubstance,
-  getTargetDemand,
-  getTargetSwitchCount,
-  getUserSwitchedTargets,
-  getUserUpvotes,
-} from "@/lib/queries";
+import { getUserSwitchedTargets, getUserUpvotes } from "@/lib/queries";
+import { getPublicAlternative, getPublicAlternativeSummary } from "@/lib/public-page-cache";
+import { PublicDataUnavailable } from "@/components/public-data-unavailable";
 import { ProjectCard } from "@/components/project-card";
 import { TargetIcon } from "@/components/target-icon";
 import { GoSublessButton } from "@/components/go-subless-button";
 import { EmptyState } from "@/components/empty-state";
 import { formatYearly, plural } from "@/lib/utils";
-
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -27,10 +19,12 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const target = await getTargetBySlug(slug);
-  if (!target) return { title: "Service not found" };
+  const summary = await getPublicAlternativeSummary(slug);
+  if (summary === undefined) return { title: "Free alternatives" };
+  if (summary === null) return { title: "Service not found" };
 
-  const substance = await getTargetSubstance(target.id);
+  const { target, demand } = summary;
+  const builds = target.alternatives;
 
   // The templated line differs only by a name and a number, so leaving it in
   // place means a hundred near-duplicate snippets competing with each other.
@@ -41,23 +35,23 @@ export async function generateMetadata({
   // is "notion alternative", and the title has to say the page holds one —
   // with the count, because a number in a result is worth more than an adjective
   const title =
-    substance.builds > 0
-      ? `${substance.builds} free ${target.name} ${plural(substance.builds, "alternative", "alternatives")}`
-      : substance.votes > 0
-        ? `Free ${target.name} alternative wanted — ${substance.votes} ${plural(substance.votes, "vote", "votes")}`
+    builds > 0
+      ? `${builds} free ${target.name} ${plural(builds, "alternative", "alternatives")}`
+      : demand > 0
+        ? `Free ${target.name} alternative wanted — ${demand} ${plural(demand, "vote", "votes")}`
         : `Free ${target.name} alternatives`;
 
   return {
     title,
     description: written
       ? metaSummary(written)
-      : substance.builds > 0
+      : builds > 0
         ? `Free community-built alternatives to ${target.name}. ${formatYearly(target.monthlyPriceUsd)} you could stop paying.`
         : `Nobody has built a free ${target.name} alternative yet. Vote it up and it becomes the next Subless Challenge.`,
     // Nothing built and nobody asking yet: the page is a template with a name in
     // it. `follow` stays on, so it still passes link equity to the catalog and
     // comes back into the index by itself the moment it has either
-    robots: substance.indexable ? undefined : { index: false, follow: true },
+    robots: builds > 0 || demand > 0 ? undefined : { index: false, follow: true },
   };
 }
 
@@ -75,16 +69,19 @@ export default async function AlternativesPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [target, session] = await Promise.all([getTargetBySlug(slug), auth()]);
-  if (!target) notFound();
+  const [summary, session] = await Promise.all([getPublicAlternativeSummary(slug), auth()]);
+  if (summary === undefined) return <PublicDataUnavailable title="Free alternatives" />;
+  if (summary === null) notFound();
 
+  const { target, demand } = summary;
+  const alternative = await getPublicAlternative(slug, target.id);
+  if (!alternative) return <PublicDataUnavailable title={`${target.name} alternatives`} />;
+
+  const { projects, requirements, switchCount } = alternative;
   const userId = session?.user?.id;
-  const [projects, demand, switchCount, myUpvotes, mySwitches] = await Promise.all([
-    getCatalog({ target: slug, sort: "score" }),
-    getTargetDemand(target.id),
-    getTargetSwitchCount(target.id),
-    userId ? getUserUpvotes(userId) : Promise.resolve(new Set<number>()),
-    userId ? getUserSwitchedTargets(userId) : Promise.resolve(new Set<number>()),
+  const [myUpvotes, mySwitches] = await Promise.all([
+    userId ? getUserUpvotes(userId) : new Set<number>(),
+    userId ? getUserSwitchedTargets(userId) : new Set<number>(),
   ]);
 
   return (
@@ -167,11 +164,11 @@ export default async function AlternativesPage({
             </div>
           </div>
 
-          {target.requirements.length > 0 && (
+          {requirements.length > 0 && (
             <div className="min-w-[240px] rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-5">
               <p className="eyebrow mb-3">What people actually need</p>
               <ul className="space-y-2">
-                {target.requirements.map((req, i) => (
+                {requirements.map((req, i) => (
                   <li key={i} className="flex gap-2 text-sm text-[var(--color-fg)]">
                     <Check size={14} className="mt-0.5 shrink-0 text-[var(--color-acid)]" />
                     {req}

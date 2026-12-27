@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { syncAllProjects } from "@/lib/sync";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
   }
 
   const result = await syncAllProjects();
+  revalidatePublicPages();
   // result.ok — это счётчик успешных синхронизаций, не флаг ответа
   return NextResponse.json({ success: true, ...result });
 }

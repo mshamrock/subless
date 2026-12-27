@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
-import { getTargetDemandMap, getTargetsWithCounts } from "@/lib/queries";
+import { getPublicAlternatives } from "@/lib/public-page-cache";
+import { PublicDataUnavailable } from "@/components/public-data-unavailable";
 import { TargetIcon } from "@/components/target-icon";
 import { EmptyState } from "@/components/empty-state";
 import { formatYearly, plural } from "@/lib/utils";
@@ -11,8 +12,6 @@ export const metadata: Metadata = {
   description:
     "Every subscription the community has put on the board, and the free alternatives built to replace it.",
 };
-
-export const dynamic = "force-dynamic";
 
 /**
  * The hub every /alternatives/<service> page was missing.
@@ -29,7 +28,10 @@ export const dynamic = "force-dynamic";
  * thing a directory has no way to express.
  */
 export default async function AlternativesIndexPage() {
-  const [targets, demand] = await Promise.all([getTargetsWithCounts(), getTargetDemandMap()]);
+  const catalog = await getPublicAlternatives();
+  if (!catalog) return <PublicDataUnavailable title="Alternatives by subscription" />;
+
+  const { targets, demand } = catalog;
 
   const replaced = targets.filter((t) => t.alternatives > 0);
 
@@ -61,7 +63,7 @@ export default async function AlternativesIndexPage() {
       rows: [...group.rows].sort(
         (a, b) =>
           b.alternatives - a.alternatives ||
-          (demand.get(b.id) ?? 0) - (demand.get(a.id) ?? 0) ||
+          (demand[b.id] ?? 0) - (demand[a.id] ?? 0) ||
           a.name.localeCompare(b.name),
       ),
     }));
@@ -123,7 +125,7 @@ export default async function AlternativesIndexPage() {
 
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {group.rows.map((t) => {
-                  const wanted = demand.get(t.id) ?? 0;
+                  const wanted = demand[t.id] ?? 0;
                   return (
                     <Link
                       key={t.id}

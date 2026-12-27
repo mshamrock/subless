@@ -8,8 +8,8 @@ interface Phase {
   contest: {
     slug: string;
     title: string;
-    endsAt: Date | null;
-    votingStartsAt: Date | null;
+    endsAt: Date | string | null;
+    votingStartsAt: Date | string | null;
     targetName?: string | null;
     targetLogo?: string | null;
   } | null;

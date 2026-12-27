@@ -38,9 +38,9 @@ export function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many;
 }
 
-export function timeLeft(until: Date | null | undefined): string {
+export function timeLeft(until: Date | string | null | undefined): string {
   if (!until) return "—";
-  const ms = until.getTime() - Date.now();
+  const ms = new Date(until).getTime() - Date.now();
   if (ms <= 0) return "time is up";
 
   const days = Math.floor(ms / 86_400_000);

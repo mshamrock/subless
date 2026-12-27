@@ -1,15 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Hammer, Trophy, Vote } from "lucide-react";
-import { db } from "@/lib/db";
-import { eq } from "drizzle-orm";
-import { projects } from "@/lib/db/schema";
 import { auth } from "@/lib/auth";
-import { getWeeklyState } from "@/lib/cycle";
+import { getPublicHome } from "@/lib/public-page-cache";
 import {
-  getCatalog,
-  getContestEntries,
-  getNominations,
-  getSiteStats,
   getUserNominationVotes,
   getUserProjects,
   getUserUpvotes,
@@ -21,32 +14,22 @@ import { TargetIcon } from "@/components/target-icon";
 import { ProjectCard } from "@/components/project-card";
 import { EntryVoteCard } from "@/components/entry-vote-card";
 import { NominationRow } from "@/components/nomination-row";
+import { PublicDataUnavailable } from "@/components/public-data-unavailable";
 import { EmptyState } from "@/components/empty-state";
 import { formatMoneyCompact, formatNumber, formatYearly, plural, timeLeft } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
-
 export default async function HomePage() {
-  const session = await auth();
+  const [home, session] = await Promise.all([getPublicHome(), auth()]);
+  if (!home) return <PublicDataUnavailable title={BRAND.tagline} />;
+
+  const { building, voting, finished, stats, votingEntries, winner, topNominations, topProjects } = home;
   const userId = session?.user?.id;
-
-  const [{ building, voting, finished }, stats] = await Promise.all([
-    getWeeklyState(),
-    getSiteStats(),
+  const [userVote, myProjects, myNominationVotes, myUpvotes] = await Promise.all([
+    voting && userId ? getUserVote(voting.id, userId) : null,
+    userId ? getUserProjects(userId) : [],
+    userId ? getUserNominationVotes(userId) : new Set<number>(),
+    userId ? getUserUpvotes(userId) : new Set<number>(),
   ]);
-
-  const [votingEntries, userVote, winner, topNominations, topProjects, myProjects, myNominationVotes] =
-    await Promise.all([
-      voting ? getContestEntries(voting.id) : Promise.resolve([]),
-      voting && userId ? getUserVote(voting.id, userId) : Promise.resolve(null),
-      finished?.winnerProjectId ? loadWinner(finished.winnerProjectId) : Promise.resolve(null),
-      getNominations("approved"),
-      getCatalog({ sort: "score", limit: 5 }),
-      userId ? getUserProjects(userId) : Promise.resolve([]),
-      userId ? getUserNominationVotes(userId) : Promise.resolve(new Set<number>()),
-    ]);
-
-  const myUpvotes = userId ? await getUserUpvotes(userId) : new Set<number>();
 
   const myProjectIds = new Set(myProjects.map((p) => p.id));
 
@@ -353,18 +336,4 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="mt-1 text-xs text-[var(--color-faint)]">{label}</dt>
     </div>
   );
-}
-
-async function loadWinner(projectId: number) {
-  const [row] = await db
-    .select({
-      slug: projects.slug,
-      name: projects.name,
-      tagline: projects.tagline,
-      repoUrl: projects.repoUrl,
-    })
-    .from(projects)
-    .where(eq(projects.id, projectId))
-    .limit(1);
-  return row ?? null;
 }

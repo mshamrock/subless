@@ -23,7 +23,7 @@ export interface ProjectCardData {
   upvotes: number;
   score: number;
   starsDelta7d: number;
-  pushedAt: Date | null;
+  pushedAt: Date | string | null;
   targets: TargetChip[];
   authorLogin?: string | null;
   hasIcon?: boolean;

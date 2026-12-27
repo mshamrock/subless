@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -43,6 +44,7 @@ export async function setProjectStatus(
       })
       .where(eq(projects.id, projectId));
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/catalog");
     revalidatePath(`/projects/${project.slug}`);
@@ -99,6 +101,7 @@ export async function deleteProject(projectId: number): Promise<ActionResult> {
     await db.delete(projectTargets).where(eq(projectTargets.projectId, projectId));
     await db.delete(projects).where(eq(projects.id, projectId));
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/catalog");
     revalidatePath("/leaderboard");
@@ -173,6 +176,7 @@ export async function addProjectAsAdmin(
 
     await syncProject(created.id).catch(() => null);
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/catalog");
     return { ok: true, message: `Added ${name}` };
@@ -191,6 +195,7 @@ export async function setNominationStatus(
     await requireAdmin();
     await db.update(nominations).set({ status }).where(eq(nominations.id, nominationId));
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/wanted");
     revalidatePath("/");
@@ -213,6 +218,7 @@ export async function deleteNomination(nominationId: number): Promise<ActionResu
     await db.delete(nominationVotes).where(eq(nominationVotes.nominationId, nominationId));
     await db.delete(nominations).where(eq(nominations.id, nominationId));
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/wanted");
     return { ok: true, message: `Deleted ${nomination.targetName}` };
@@ -270,6 +276,7 @@ export async function addNominationAsAdmin(
       status: "approved",
     });
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/wanted");
     return { ok: true, message: `Added ${data.targetName}` };

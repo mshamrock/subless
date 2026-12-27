@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -41,6 +42,7 @@ export async function moderateProject(
       })
       .where(eq(projects.id, projectId));
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/catalog");
     return { ok: true, message: decision === "approved" ? "Project published" : "Project rejected" };
@@ -80,6 +82,7 @@ export async function moderateNomination(
     }
 
     await db.update(nominations).set({ status: decision }).where(eq(nominations.id, nominationId));
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/wanted");
     return {
@@ -211,6 +214,7 @@ export async function createContest(_prev: unknown, formData: FormData): Promise
 
     if (origin) await attachNominationToContest(contest.id, origin.id);
 
+    revalidatePublicPages();
     revalidatePath("/admin");
     revalidatePath("/challenges");
     revalidatePath("/wanted");
@@ -238,6 +242,7 @@ export async function advanceCycle(): Promise<ActionResult> {
   try {
     await requireAdmin();
     const result = await runWeeklyTick("admin");
+    revalidatePublicPages();
     revalidatePath("/");
     revalidatePath("/admin");
     revalidatePath("/challenges");
@@ -251,6 +256,7 @@ export async function syncMetricsNow(): Promise<ActionResult> {
   try {
     await requireAdmin();
     const r = await syncAllProjects();
+    revalidatePublicPages();
     revalidatePath("/leaderboard");
     revalidatePath("/catalog");
     revalidatePath("/admin");
@@ -268,6 +274,7 @@ export async function fetchMissingIcons(): Promise<ActionResult> {
     await requireAdmin();
     const r = await backfillTargetIcons();
 
+    revalidatePublicPages();
     revalidatePath("/");
     revalidatePath("/catalog");
     revalidatePath("/challenges");
@@ -312,6 +319,7 @@ export async function seedReference(): Promise<ActionResult> {
     await requireAdmin();
     const r = await seedReferenceData();
 
+    revalidatePublicPages();
     revalidatePath("/");
     revalidatePath("/catalog");
     revalidatePath("/wanted");
@@ -342,6 +350,7 @@ export async function seedCandidateSlate(): Promise<ActionResult> {
     await requireAdmin();
     const r = await seedCandidates();
 
+    revalidatePublicPages();
     revalidatePath("/");
     revalidatePath("/wanted");
     revalidatePath("/catalog");
@@ -633,6 +642,7 @@ export async function updateTargetDescription(
 
     if (!row) return { ok: false, error: "No such service" };
 
+    revalidatePublicPages();
     revalidatePath(`/alternatives/${row.slug}`);
     revalidatePath("/alternatives");
     revalidatePath("/admin");

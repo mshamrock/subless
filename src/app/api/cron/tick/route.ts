@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { runWeeklyTick } from "@/lib/cycle";
 import { sendWeeklyDigest } from "@/lib/email/weekly";
 
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
 
   try {
     const result = await runWeeklyTick("cron");
+    revalidatePublicPages();
 
     // Sent after the tick, so the digest describes the week that just began.
     // A mail failure must not make the cron look failed — the cycle already moved.

@@ -390,16 +390,6 @@ export async function getTargetBySlug(slug: string) {
   return { ...row, requirements: challenge?.requirements ?? [] };
 }
 
-/** How many people voted to have this service replaced, across all its nominations. */
-export async function getTargetDemand(targetId: number): Promise<number> {
-  const [row] = await db
-    .select({ n: sql<number>`count(${nominationVotes.userId})::int` })
-    .from(nominations)
-    .leftJoin(nominationVotes, eq(nominationVotes.nominationId, nominations.id))
-    .where(eq(nominations.targetId, targetId));
-  return row?.n ?? 0;
-}
-
 /**
  * Demand for every service at once, keyed by target id.
  *
@@ -423,28 +413,6 @@ export async function getTargetDemandMap(): Promise<Map<number, number>> {
     if (row.targetId != null) map.set(row.targetId, row.votes);
   }
   return map;
-}
-
-/**
- * Whether a service page has anything to say yet.
- *
- * A page with no build and no votes is a template with a name dropped into it,
- * and a hundred of those is what search engines call scaled content. Votes
- * count as substance on purpose: "31 people want this replaced" is a fact that
- * exists nowhere else, which is the whole argument for the page.
- */
-export async function getTargetSubstance(targetId: number) {
-  const [builds] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(projectTargets)
-    .innerJoin(
-      projects,
-      and(eq(projects.id, projectTargets.projectId), eq(projects.status, "approved")),
-    )
-    .where(eq(projectTargets.targetId, targetId));
-
-  const votes = await getTargetDemand(targetId);
-  return { builds: builds?.n ?? 0, votes, indexable: (builds?.n ?? 0) > 0 || votes > 0 };
 }
 
 /** The same test for every service at once — what the sitemap is allowed to list. */

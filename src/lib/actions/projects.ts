@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -175,6 +176,7 @@ export async function submitProject(
       }
     }
 
+    revalidatePublicPages();
     revalidatePath("/catalog");
     revalidatePath("/admin");
 
@@ -211,6 +213,7 @@ export async function toggleUpvote(projectId: number): Promise<ActionResult> {
     }
 
     await recomputeScore(projectId);
+    revalidatePublicPages();
     revalidatePath("/catalog");
     revalidatePath("/leaderboard");
     return { ok: true, message: existing ? "Upvote removed" : "Upvote counted" };

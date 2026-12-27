@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -49,6 +50,7 @@ export async function createNomination(
       status: "pending",
     });
 
+    revalidatePublicPages();
     revalidatePath("/wanted");
     revalidatePath("/admin");
     return { ok: true, message: "Nomination submitted — it appears in the list once an admin reviews it" };
@@ -100,6 +102,7 @@ export async function toggleNominationVote(nominationId: number): Promise<Action
       await db.insert(nominationVotes).values({ nominationId, userId });
     }
 
+    revalidatePublicPages();
     revalidatePath("/wanted");
     revalidatePath("/");
     return { ok: true, message: existing ? "Vote removed" : "Vote counted" };

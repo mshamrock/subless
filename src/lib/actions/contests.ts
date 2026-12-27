@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { contestEntries, contestVotes, contests, projects } from "@/lib/db/schema";
@@ -51,6 +52,7 @@ export async function submitEntry(
       note: note.trim() || null,
     });
 
+    revalidatePublicPages();
     revalidatePath(`/challenges/${contest.slug}`);
     revalidatePath("/");
     return { ok: true, message: "Entry accepted" };
@@ -117,6 +119,7 @@ export async function voteForEntry(contestId: number, entryId: number): Promise<
       message = "Vote moved";
     }
 
+    revalidatePublicPages();
     revalidatePath(`/challenges/${contest.slug}`);
     revalidatePath("/");
     return { ok: true, message };

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePublicPages } from "@/lib/public-page-cache";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { switches, targets } from "@/lib/db/schema";
@@ -46,6 +47,7 @@ export async function toggleSwitch(
         .values({ userId: user.id, targetId, projectId: projectId ?? null, annualUsd });
     }
 
+    revalidatePublicPages();
     revalidatePath("/");
     revalidatePath("/savings");
     revalidatePath(`/alternatives/${target.slug}`);
