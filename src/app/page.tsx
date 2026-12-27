@@ -18,6 +18,8 @@ import { PublicDataUnavailable } from "@/components/public-data-unavailable";
 import { EmptyState } from "@/components/empty-state";
 import { formatMoneyCompact, formatNumber, formatYearly, plural, timeLeft } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [home, session] = await Promise.all([getPublicHome(), auth()]);
   if (!home) return <PublicDataUnavailable title={BRAND.tagline} />;

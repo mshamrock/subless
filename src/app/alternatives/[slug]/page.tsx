@@ -13,6 +13,8 @@ import { GoSublessButton } from "@/components/go-subless-button";
 import { EmptyState } from "@/components/empty-state";
 import { formatYearly, plural } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({
   params,
 }: {

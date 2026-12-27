@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     "Every subscription the community has put on the board, and the free alternatives built to replace it.",
 };
 
+export const dynamic = "force-dynamic";
+
 /**
  * The hub every /alternatives/<service> page was missing.
  *
